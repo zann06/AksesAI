@@ -49,7 +49,14 @@ export type ProgramDetail = {
   title: string;
   description: string;
   categoryName: string;
-  categorySlug: string;
+  /**
+   * Slug kategori untuk tautan breadcrumb. `null` bila kategori tidak terbaca
+   * publik — RLS `categories_read` hanya membuka kategori aktif, jadi kategori
+   * yang dinonaktifkan hilang dari embed meski entrinya tetap terbit. Pemanggil
+   * wajib menampilkan nama tanpa tautan dalam kasus itu, agar tidak ada
+   * breadcrumb yang menunjuk ke halaman 404.
+   */
+  categorySlug: string | null;
   accessType: AccessType;
   provider: string;
   freeTier: string | null;
@@ -169,7 +176,7 @@ async function fetchProgramDetail(
     title: data.title,
     description: data.description,
     categoryName: category?.name ?? "Lainnya",
-    categorySlug: category?.slug ?? "lainnya",
+    categorySlug: category?.slug ?? null,
     accessType: data.access_type,
     provider: data.provider?.trim() ? data.provider : "Tidak diketahui",
     freeTier: data.free_tier,

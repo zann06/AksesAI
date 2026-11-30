@@ -670,9 +670,9 @@ export function ContributionForm({
         </ol>
       </section>
 
-      {/* --- Catatan reviewer --- */}
+      {/* --- Catatan untuk reviewer --- */}
       <section className="flex flex-col gap-1.5 rounded-lg border border-border bg-background p-5">
-        <Label htmlFor="contributorNote">Catatan untuk reviewer (opsional)</Label>
+        <Label htmlFor="contributorNote">Catatan tambahan (opsional)</Label>
         <Textarea
           id="contributorNote"
           value={values.contributorNote}
@@ -680,9 +680,12 @@ export function ContributionForm({
           maxLength={L.noteMax}
           rows={3}
           placeholder="Konteks tambahan untuk reviewer, bila perlu."
+          aria-describedby="contributorNote-hint"
         />
-        <FieldHint>
-          Tidak ditampilkan publik. Maksimal {L.noteMax} karakter.
+        <FieldHint id="contributorNote-hint">
+          Dibaca reviewer saat meninjau, dan <strong>dapat dibaca publik</strong>{" "}
+          lewat API. Jangan tulis data pribadi (email, nomor telepon, akun
+          pribadi). Maksimal {L.noteMax} karakter.
         </FieldHint>
       </section>
 

@@ -16,11 +16,30 @@ import { pickOne, type RawProgramRow } from "./types";
  * Hasil di-cache 300 detik, di-invalidasi via tag saat status berubah.
  */
 
-export const PUBLIC_PROGRAM_SELECT = `id, slug, title, description, access_type, provider, free_tier,
+const PUBLIC_PROGRAM_COLUMNS = `id, slug, title, description, access_type, provider, free_tier,
   free_tier_available, requires_card, price_input_per_mtok, price_output_per_mtok,
-  rate_limit_rpm, context_window, status, promo_end, verified_at,
+  rate_limit_rpm, context_window, status, promo_end, verified_at`;
+
+const CONTRIBUTOR_EMBED = `contributor:profiles!assistance_programs_contributor_id_fkey(github_username, github_avatar)`;
+
+/** Select default (relasi kategori sebagai LEFT JOIN). */
+export const PUBLIC_PROGRAM_SELECT = `${PUBLIC_PROGRAM_COLUMNS},
   categories(name, slug),
-  contributor:profiles!assistance_programs_contributor_id_fkey(github_username, github_avatar)`;
+  ${CONTRIBUTOR_EMBED}`;
+
+/**
+ * Select untuk direktori yang memfilter lewat `categories.slug`.
+ *
+ * WAJIB memakai `!inner`. Tanpa `!inner`, PostgREST membaca `categories.slug`
+ * sebagai parameter top-level yang tidak dikenali, lalu **mengabaikannya tanpa
+ * error**. Akibatnya filter kategori hilang diam-diam dan setiap halaman
+ * kategori menampilkan seluruh direktori — bug yang pernah terjadi dan tidak
+ * tertangkap tes mana pun. `!inner` sekaligus membuat embed kategori selalu
+ * terisi, sehingga label kategori pada kartu tidak jatuh ke "Lainnya".
+ */
+export const PUBLIC_PROGRAM_SELECT_FILTERED = `${PUBLIC_PROGRAM_COLUMNS},
+  categories!inner(name, slug),
+  ${CONTRIBUTOR_EMBED}`;
 
 /**
  * Batas jumlah id yang dikembalikan `search_programs` ke aplikasi.
@@ -114,9 +133,14 @@ async function fetchDirectory(search: DirectorySearch): Promise<DirectoryResult>
     }
   }
 
+  // Filter kategori memakai embed `!inner` (lihat PUBLIC_PROGRAM_SELECT_FILTERED).
+  // Tanpa `!inner`, `eq("categories.slug", ...)` diabaikan diam-diam oleh
+  // PostgREST sehingga halaman kategori menampilkan seluruh direktori.
+  const select = search.kategori ? PUBLIC_PROGRAM_SELECT_FILTERED : PUBLIC_PROGRAM_SELECT;
+
   let query = supabase
     .from("assistance_programs")
-    .select(PUBLIC_PROGRAM_SELECT, { count: "exact" })
+    .select(select, { count: "exact" })
     .in("status", statuses);
 
   if (term) {
@@ -130,7 +154,6 @@ async function fetchDirectory(search: DirectorySearch): Promise<DirectoryResult>
     }
   }
   if (search.kategori) {
-    // Filter kategori lewat slug: gunakan inner join tersaring.
     query = query.eq("categories.slug", search.kategori);
   }
   if (search.akses && search.akses !== "semua") {

@@ -68,3 +68,7 @@ AGENTS.md
 # hasil screenshot review UI lokal
 ui-shots/
 .env.local.local-backup
+
+# berkas sementara (skrip cek, screenshot, log server) yang dibuat saat audit.
+# Sengaja diabaikan agar log/berkas lokal tidak pernah ikut ter-commit.
+.tmp-*

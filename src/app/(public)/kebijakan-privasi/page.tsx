@@ -42,10 +42,18 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-xl font-semibold">Data yang tidak kami kumpulkan</h2>
           <p className="mt-2 rounded-lg border border-danger/25 bg-danger-soft p-4 text-sm">
-            Data pribadi sensitif seperti API key, token akses, kredensial
-            akun, NIK, nomor KK, foto KTP, dan nomor rekening. Aplikasi
-            memindai isian dan menolak pengiriman yang terindikasi memuat data
-            tersebut.
+            Data pribadi sensitif seperti NIK, nomor KK, foto KTP, dan nomor
+            rekening. Aplikasi memindai isian dan menolak pengiriman yang
+            terindikasi memuat pola angka tersebut.
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            <strong>Batas pemindaian:</strong> pemindai bekerja berdasarkan pola
+            angka, jadi yang benar-benar tertangkap adalah NIK/KK dan nomor
+            rekening. Pemindai <strong>tidak</strong> mendeteksi API key
+            berbentuk teks (mis. <code>sk-…</code>, <code>ghp_…</code>), token{" "}
+            <code>Bearer</code>, atau kata sandi — untuk itu tetap andalkan
+            kehati-hatian Anda dan pemeriksaan reviewer. Mohon jangan pernah
+            menuliskan kredensial apa pun ke dalam isian.
           </p>
         </section>
 

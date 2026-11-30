@@ -91,8 +91,11 @@ export default function TermsPage() {
           <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>
               Menyertakan <strong>API key, token akses, kredensial akun, NIK,
-              nomor KK, foto KTP, atau nomor rekening</strong> — pemindaian
-              otomatis akan menolak kiriman tersebut.
+              nomor KK, foto KTP, atau nomor rekening</strong>. Pemindaian
+              otomatis menolak pola NIK/KK dan nomor rekening; API key, token,
+              dan kredensial <strong>tidak terdeteksi otomatis</strong> sehingga
+              tetap menjadi tanggung jawab Anda — pelanggaran dapat berujung
+              pemblokiran akun.
             </li>
             <li>Menyebarkan informasi palsu, clickbait, atau menyesatkan.</li>
             <li>

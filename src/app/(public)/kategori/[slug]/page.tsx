@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
-import { EmptyState } from "@/components/empty-state";
 import { ProgramCard } from "@/components/program-card";
 import { getCategories } from "@/lib/programs/categories";
 import { getDirectory } from "@/lib/programs/queries";
@@ -18,6 +17,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const categories = await getCategories();
   const category = categories.find((c) => c.slug === slug);
   if (!category) return { title: "Kategori tidak ditemukan", robots: { index: false } };
+
+  // Kategori tanpa entri berakhir `notFound()` di komponen halaman. Metadata
+  // tidak boleh mengklaim canonical untuk URL yang isinya tidak ada — canonical
+  // yang menunjuk halaman kosong justru mengundang crawler mengindeksnya.
+  const directory = await getDirectory(directorySearchSchema.parse({ kategori: slug }));
+  if (directory.items.length === 0) {
+    return { title: `Kategori ${category.name}`, robots: { index: false } };
+  }
+
   return {
     title: `Kategori ${category.name}`,
     description:
@@ -38,6 +46,12 @@ export default async function CategoryPage({ params }: PageProps) {
   const directory = await getDirectory(
     directorySearchSchema.parse({ kategori: slug }),
   );
+
+  // Kategori tanpa entri publik tidak layak jadi halaman sendiri: isinya kosong
+  // dan hanya menambah "thin content" di indeks. Status 404 lebih jujur daripada
+  // 200 berisi halaman kosong. Kategori tetap muncul lagi otomatis begitu ada
+  // entri pertama yang terverifikasi.
+  if (directory.items.length === 0) notFound();
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
@@ -64,23 +78,13 @@ export default async function CategoryPage({ params }: PageProps) {
           : "Direktori belum terhubung ke sumber data"}
       </p>
 
-      {directory.items.length > 0 ? (
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {directory.items.map((program) => (
-            <li key={program.id}>
-              <ProgramCard program={program} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="mt-4">
-          <EmptyState
-            title="Belum ada informasi di kategori ini"
-            description="Bagikan informasi yang Anda temukan dengan sumber yang jelas, atau jelajahi kategori lain di direktori."
-            action={{ label: "Buka direktori", href: "/info" }}
-          />
-        </div>
-      )}
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {directory.items.map((program) => (
+          <li key={program.id}>
+            <ProgramCard program={program} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

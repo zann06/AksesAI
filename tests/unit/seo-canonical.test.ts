@@ -101,7 +101,10 @@ describe("SEO — sitemap mencakup semua rute publik", () => {
   });
 
   it("memuat halaman kategori", () => {
-    expect(sitemap).toMatch(/getCategories/);
+    // Sumber kategori sekarang `listPublicCategoryPaths()` (hanya kategori yang
+    // punya entri publik), bukan `getCategories()` yang mengirim semua kategori
+    // aktif termasuk yang kosong.
+    expect(sitemap).toMatch(/listPublicCategoryPaths/);
     expect(sitemap).toMatch(/\/kategori\//);
   });
 

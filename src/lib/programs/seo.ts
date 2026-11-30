@@ -56,6 +56,48 @@ export const listPublicProgramPaths = unstable_cache(
   { revalidate: 300, tags: [TAG_PROGRAMS_PUBLIC] },
 );
 
+/**
+ * Slug kategori yang punya minimal satu entri yang BENAR-BENAR TAMPIL di
+ * halaman kategori, untuk sitemap.
+ *
+ * Dua hal yang harus selaras dengan `getDirectory()`:
+ *
+ * 1. Hanya kategori aktif — RLS `categories_read` menyembunyikan sisanya.
+ * 2. Hanya status `verified`. Halaman kategori memakai filter status default
+ *    (`verified`), sama seperti `/info`. Sebelumnya fungsi ini ikut menghitung
+ *    `expired`, sehingga kategori yang isinya HANYA entri kedaluwarsa tetap
+ *    masuk sitemap padahal halamannya kosong (soft-404). Sitemap harus
+ *    mengirim URL yang isinya nyata, bukan yang akan ditolak `notFound()`.
+ *
+ * Memakai embed `!inner` agar penyaringan terjadi di database: tanpa `!inner`,
+ * filter relasi diabaikan PostgREST tanpa error.
+ */
+export const listPublicCategoryPaths = unstable_cache(
+  async (): Promise<string[]> => {
+    if (!isSupabaseConfigured()) return [];
+
+    const supabase = createSupabaseAnonClient();
+    const { data, error } = await supabase
+      .from("categories")
+      .select("slug, assistance_programs!inner(status)")
+      .eq("is_active", true)
+      .eq("assistance_programs.status", "verified");
+
+    if (error) {
+      console.error("[seo] Daftar kategori gagal:", error.message);
+      return [];
+    }
+
+    const slugs = new Set<string>();
+    for (const row of (data ?? []) as Array<{ slug: string }>) {
+      if (row.slug) slugs.add(row.slug);
+    }
+    return [...slugs].sort();
+  },
+  ["seo-category-paths"],
+  { revalidate: 300, tags: [TAG_PROGRAMS_PUBLIC] },
+);
+
 export type ProgramOgData = {
   title: string;
   provider: string | null;

@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { clientEnv } from "@/lib/env";
-import { getCategories } from "@/lib/programs/categories";
-import { listPublicContributorPaths, listPublicProgramPaths } from "@/lib/programs/seo";
+import { listPublicCategoryPaths, listPublicContributorPaths, listPublicProgramPaths } from "@/lib/programs/seo";
 
 /**
  * Sitemap: rute statis + seluruh entri publik (verified/expired) + halaman
@@ -48,10 +47,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Kategori: halaman pengelompokan yang mengumpulkan entri sejenis.
   // Prioritas lebih rendah dari entri karena isinya berubah mengikuti entri.
-  const categories = await getCategories();
-  for (const category of categories) {
+  //
+  // Hanya kategori yang PUNYA minimal satu entri publik yang dikirim. Kategori
+  // aktif tanpa entri (mis. `lainnya`) sebelumnya tetap masuk sitemap sebagai
+  // halaman kosong — thin content yang bisa menurunkan penilaian domain.
+  const categorySlugs = await listPublicCategoryPaths();
+  for (const slug of categorySlugs) {
     entries.push({
-      url: `${site}/kategori/${encodeURIComponent(category.slug)}`,
+      url: `${site}/kategori/${encodeURIComponent(slug)}`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.6,

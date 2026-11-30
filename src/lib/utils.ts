@@ -55,3 +55,40 @@ export function isVerificationStale(verifiedAt: string | null | undefined): bool
   if (!verifiedAt) return true;
   return daysSince(verifiedAt) >= VERIFICATION_STALE_DAYS;
 }
+
+/** Batas promo dianggap "hampir berakhir" (hari). */
+export const PROMO_ENDING_SOON_DAYS = 3;
+
+export type PromoState = "none" | "active" | "ending_soon" | "ended";
+
+/**
+ * Status promo berdasarkan tanggal berakhirnya.
+ *
+ * Dipakai halaman detail untuk menandai entri yang promonya sudah lewat.
+ * Tanpa ini, entri tetap berlabel "Terverifikasi" meski promo-nya sudah habis:
+ * status `verified` hanya berarti reviewer pernah memeriksa sumbernya, bukan
+ * bahwa penawaran masih berlaku. Cron `expire_due_programs` baru menandai
+ * `expired` setelah `end_date` lewat, jadi ada jeda yang bisa menyesatkan.
+ *
+ * Tanggal dihitung pada tenggat hari itu juga (akhir hari, zona Asia/Jakarta):
+ * promo yang berakhir "hari ini" masih dianggap berlaku sampai hari berganti.
+ */
+export function promoState(
+  promoEnd: string | null | undefined,
+  now: Date = new Date(),
+): PromoState {
+  if (!promoEnd) return "none";
+
+  const akhir = new Date(promoEnd);
+  if (Number.isNaN(akhir.getTime())) return "none";
+
+  // Akhir hari promo (23:59:59.999 waktu lokal server).
+  const batas = new Date(akhir);
+  batas.setHours(23, 59, 59, 999);
+
+  const sisaMs = batas.getTime() - now.getTime();
+  if (sisaMs < 0) return "ended";
+
+  const sisaHari = Math.floor(sisaMs / 86_400_000);
+  return sisaHari <= PROMO_ENDING_SOON_DAYS ? "ending_soon" : "active";
+}

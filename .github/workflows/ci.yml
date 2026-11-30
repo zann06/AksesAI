@@ -110,10 +110,46 @@ jobs:
         if: steps.guard.outputs.tersedia == 'true'
         run: pnpm install --frozen-lockfile
 
+      # `supabase start` pernah gagal di runner dengan:
+      #   failed to bind host port 0.0.0.0:54322/tcp: address already in use
+      # Padahal runner selalu VM baru. Penyebabnya bukan kode aplikasi: container
+      # `supabase_db_*` dari percobaan start sebelumnya (atau sisa proses CLI
+      # yang retry internal saat pull image) masih memegang port 54322. Satu
+      # bentrok port langsung mematikan seluruh job karena langkah ini tidak
+      # punya retry, sehingga PR yang sama sekali tidak menyentuh aplikasi
+      # (mis. bump `actions/upload-artifact`) tampak gagal.
+      #
+      # Solusinya: bersihkan sisa container sebelum mencoba, lalu ulangi maksimal
+      # 3 kali dengan jeda. Kegagalan sesudah 3 percobaan tetap menggagalkan job
+      # — retry di sini hanya menyerap flake infra, bukan menyembunyikan error
+      # nyata (migrasi rusak tetap terlihat di langkah `db reset`).
       - name: Start Supabase local
         if: steps.guard.outputs.tersedia == 'true'
-        run: npx --yes supabase@2.120.0 start
-        timeout-minutes: 15
+        timeout-minutes: 20
+        run: |
+          set -uo pipefail
+
+          bersihkan() {
+            npx --yes supabase@2.120.0 stop --no-backup >/dev/null 2>&1 || true
+            # Buang container sisa yang masih memegang port (bila ada).
+            docker ps -aq --filter "name=supabase_" | xargs -r docker rm -f >/dev/null 2>&1 || true
+            sleep 5
+          }
+
+          for percobaan in 1 2 3; do
+            echo "::group::supabase start — percobaan $percobaan"
+            if npx --yes supabase@2.120.0 start; then
+              echo "::endgroup::"
+              echo "Supabase lokal berhasil dinyalakan pada percobaan $percobaan."
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::Percobaan $percobaan gagal — membersihkan container lalu mengulang."
+            bersihkan
+          done
+
+          echo "::error::supabase start gagal setelah 3 percobaan."
+          exit 1
 
       - name: Apply migrations & seed
         if: steps.guard.outputs.tersedia == 'true'

@@ -58,11 +58,6 @@ Setiap entri mencantumkan kuota, syarat akses (perlu kartu kredit atau tidak), h
 </tr>
 </table>
 
-<div align="center">
-  <img src="docs/assets/tangkapan/detail.png" alt="Halaman detail entri katalog dengan kuota, syarat, dan status verifikasi" width="100%">
-  <br><sub><b>Detail entri</b> — kuota, syarat akses, masa promo, dan sumber resmi. Bila provider tidak mengumumkan harga, kolomnya dikosongkan — bukan diisi tebakan.</sub>
-</div>
-
 ---
 
 > [!IMPORTANT]

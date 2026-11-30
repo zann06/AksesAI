@@ -17,6 +17,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const categories = await getCategories();
   const category = categories.find((c) => c.slug === slug);
   if (!category) return { title: "Kategori tidak ditemukan", robots: { index: false } };
+
+  // Kategori tanpa entri berakhir `notFound()` di komponen halaman. Metadata
+  // tidak boleh mengklaim canonical untuk URL yang isinya tidak ada — canonical
+  // yang menunjuk halaman kosong justru mengundang crawler mengindeksnya.
+  const directory = await getDirectory(directorySearchSchema.parse({ kategori: slug }));
+  if (directory.items.length === 0) {
+    return { title: `Kategori ${category.name}`, robots: { index: false } };
+  }
+
   return {
     title: `Kategori ${category.name}`,
     description:

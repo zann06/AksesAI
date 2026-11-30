@@ -57,15 +57,20 @@ export const listPublicProgramPaths = unstable_cache(
 );
 
 /**
- * Slug kategori yang punya minimal satu entri publik, untuk sitemap.
+ * Slug kategori yang punya minimal satu entri yang BENAR-BENAR TAMPIL di
+ * halaman kategori, untuk sitemap.
  *
- * Sebelumnya sitemap mengirim SEMUA kategori aktif. Kategori tanpa entri
- * (mis. `lainnya`) tetap terkirim sebagai URL yang isinya kosong — persis
- * jenis "thin content" yang bisa menurunkan penilaian seluruh domain.
+ * Dua hal yang harus selaras dengan `getDirectory()`:
+ *
+ * 1. Hanya kategori aktif — RLS `categories_read` menyembunyikan sisanya.
+ * 2. Hanya status `verified`. Halaman kategori memakai filter status default
+ *    (`verified`), sama seperti `/info`. Sebelumnya fungsi ini ikut menghitung
+ *    `expired`, sehingga kategori yang isinya HANYA entri kedaluwarsa tetap
+ *    masuk sitemap padahal halamannya kosong (soft-404). Sitemap harus
+ *    mengirim URL yang isinya nyata, bukan yang akan ditolak `notFound()`.
  *
  * Memakai embed `!inner` agar penyaringan terjadi di database: tanpa `!inner`,
- * `eq("categories.slug", ...)` diabaikan PostgREST tanpa error dan seluruh
- * kategori akan lolos.
+ * filter relasi diabaikan PostgREST tanpa error.
  */
 export const listPublicCategoryPaths = unstable_cache(
   async (): Promise<string[]> => {
@@ -76,7 +81,7 @@ export const listPublicCategoryPaths = unstable_cache(
       .from("categories")
       .select("slug, assistance_programs!inner(status)")
       .eq("is_active", true)
-      .in("assistance_programs.status", ["verified", "expired"]);
+      .eq("assistance_programs.status", "verified");
 
     if (error) {
       console.error("[seo] Daftar kategori gagal:", error.message);

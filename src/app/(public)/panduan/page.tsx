@@ -213,8 +213,10 @@ export default function GuidePage() {
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-foreground/90">
               Jangan pernah memasukkan <strong>API key, token akses, kredensial akun, NIK,
               nomor KK, foto KTP, atau nomor rekening</strong> ke dalam kontribusi, laporan,
-              maupun catatan. AksesAI memindai isian dan menolak pengiriman yang terindikasi
-              memuat data tersebut.
+              maupun catatan. AksesAI memindai isian dan menolak pola NIK/KK serta nomor
+              rekening secara otomatis; API key, token, dan kredensial{" "}
+              <strong>tidak terdeteksi otomatis</strong>, jadi tanggung jawab Anda untuk
+              tidak menuliskannya.
             </p>
           </div>
         </section>

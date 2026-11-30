@@ -56,6 +56,43 @@ export const listPublicProgramPaths = unstable_cache(
   { revalidate: 300, tags: [TAG_PROGRAMS_PUBLIC] },
 );
 
+/**
+ * Slug kategori yang punya minimal satu entri publik, untuk sitemap.
+ *
+ * Sebelumnya sitemap mengirim SEMUA kategori aktif. Kategori tanpa entri
+ * (mis. `lainnya`) tetap terkirim sebagai URL yang isinya kosong — persis
+ * jenis "thin content" yang bisa menurunkan penilaian seluruh domain.
+ *
+ * Memakai embed `!inner` agar penyaringan terjadi di database: tanpa `!inner`,
+ * `eq("categories.slug", ...)` diabaikan PostgREST tanpa error dan seluruh
+ * kategori akan lolos.
+ */
+export const listPublicCategoryPaths = unstable_cache(
+  async (): Promise<string[]> => {
+    if (!isSupabaseConfigured()) return [];
+
+    const supabase = createSupabaseAnonClient();
+    const { data, error } = await supabase
+      .from("categories")
+      .select("slug, assistance_programs!inner(status)")
+      .eq("is_active", true)
+      .in("assistance_programs.status", ["verified", "expired"]);
+
+    if (error) {
+      console.error("[seo] Daftar kategori gagal:", error.message);
+      return [];
+    }
+
+    const slugs = new Set<string>();
+    for (const row of (data ?? []) as Array<{ slug: string }>) {
+      if (row.slug) slugs.add(row.slug);
+    }
+    return [...slugs].sort();
+  },
+  ["seo-category-paths"],
+  { revalidate: 300, tags: [TAG_PROGRAMS_PUBLIC] },
+);
+
 export type ProgramOgData = {
   title: string;
   provider: string | null;

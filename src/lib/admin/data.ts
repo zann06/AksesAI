@@ -9,8 +9,8 @@ import { VERIFICATION_STALE_DAYS } from "@/lib/utils";
  *
  * Semua query memakai sesi pengguna sehingga RLS tetap berlaku; halaman
  * `/admin*` dijaga oleh layout yang memeriksa role `admin` server-side.
- * Data di sini bersifat agregat/administratif — TIDAK memuat data pribadi
- * penerima bantuan (tidak pernah dikumpulkan).
+ * Data di sini bersifat agregat/administratif - TIDAK memuat data pribadi
+ * pengguna (tidak pernah dikumpulkan).
  */
 
 // ---------------------------------------------------------------------------

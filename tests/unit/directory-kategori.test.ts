@@ -76,3 +76,37 @@ describe("Direktori — filter kategori memakai !inner", () => {
     expect(code).not.toMatch(/inner join tersaring/i);
   });
 });
+
+describe("Sitemap — kategori selaras dengan halaman kategori", () => {
+  /**
+   * Regresi: sitemap pernah menghitung entri `verified` + `expired`, sedangkan
+   * halaman kategori hanya menampilkan `verified` (status default). Akibatnya
+   * kategori yang isinya HANYA entri kedaluwarsa tetap dikirim ke sitemap,
+   * padahal halamannya kosong dan berakhir notFound(). Sitemap harus mengirim
+   * URL yang isinya nyata.
+   */
+  it("daftar kategori sitemap hanya menghitung status yang benar-benar tampil", () => {
+    const seo = readCode("src/lib/programs/seo.ts");
+
+    const blok = seo.slice(
+      seo.indexOf("listPublicCategoryPaths"),
+      seo.indexOf("export type ProgramOgData"),
+    );
+    expect(blok.length).toBeGreaterThan(0);
+
+    // Status halaman kategori adalah "verified" (default directorySearchSchema).
+    expect(blok).toContain('eq("assistance_programs.status", "verified")');
+    // Tidak boleh ikut menghitung expired untuk keperluan sitemap kategori.
+    expect(blok).not.toMatch(/in\("assistance_programs\.status",\s*\[\s*"verified",\s*"expired"/);
+  });
+
+  it("halaman kategori kosong tidak memasang canonical", () => {
+    const page = readCode("src/app/(public)/kategori/[slug]/page.tsx");
+
+    // Harus ada pemeriksaan kosong SEBELUM canonical dipasang di metadata.
+    const idxCek = page.indexOf("directory.items.length === 0");
+    const idxCanonical = page.indexOf("alternates: { canonical:");
+    expect(idxCek).toBeGreaterThan(-1);
+    expect(idxCanonical).toBeGreaterThan(idxCek);
+  });
+});

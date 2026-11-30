@@ -31,7 +31,7 @@ import {
   DEFAULT_DISCLAIMER_TEXT,
   PLATFORM_DISCLAIMER_SHORT,
 } from "@/lib/constants/labels";
-import { daysSince, formatDateID, formatDateTimeID, isVerificationStale } from "@/lib/utils";
+import { daysSince, formatDateID, formatDateTimeID, isVerificationStale, promoState } from "@/lib/utils";
 import { clientEnv, isSupabaseConfigured } from "@/lib/env";
 import { serializeJsonLd } from "@/lib/security/json-ld";
 import { createSupabaseAnonClient } from "@/lib/supabase/server";
@@ -92,10 +92,10 @@ async function fetchFeedbackCounts(programId: string): Promise<{
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  if (!SLUG_PATTERN.test(slug)) return { title: "Info tidak ditemukan" };
+  if (!SLUG_PATTERN.test(slug)) notFound();
 
   const program = await getProgramDetail(slug);
-  if (!program) return { title: "Info tidak ditemukan", robots: { index: false } };
+  if (!program) notFound();
 
   const site = clientEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
   const description = program.description.replace(/\s+/g, " ").slice(0, 160);
@@ -126,8 +126,20 @@ export default async function ProgramDetailPage({ params }: PageProps) {
   const site = clientEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
   const pageUrl = `${site}/info/${program.slug}`;
   const pageDescription = program.description.replace(/\s+/g, " ").slice(0, 300);
+  const promo = promoState(program.promoEnd);
 
   // Structured data: breadcrumb + halaman entri (rich result Google).
+  // Kategori hanya diberi `item` (URL) bila tautannya benar-benar ada;
+  // breadcrumb bertaut ke 404 adalah sinyal negatif bagi mesin pencari.
+  const categoryCrumb = program.categorySlug
+    ? {
+        "@type": "ListItem",
+        position: 3,
+        name: program.categoryName,
+        item: `${site}/kategori/${program.categorySlug}`,
+      }
+    : { "@type": "ListItem", position: 3, name: program.categoryName };
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -136,12 +148,7 @@ export default async function ProgramDetailPage({ params }: PageProps) {
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Beranda", item: `${site}/` },
           { "@type": "ListItem", position: 2, name: "Direktori", item: `${site}/info` },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: program.categoryName,
-            item: `${site}/kategori/${program.categorySlug}`,
-          },
+          categoryCrumb,
           { "@type": "ListItem", position: 4, name: program.title },
         ],
       },
@@ -177,12 +184,16 @@ export default async function ProgramDetailPage({ params }: PageProps) {
           </li>
           <li aria-hidden="true" className="text-border">/</li>
           <li>
-            <Link
-              href={`/kategori/${program.categorySlug}`}
-              className="transition-colors hover:text-foreground"
-            >
-              {program.categoryName}
-            </Link>
+            {program.categorySlug ? (
+              <Link
+                href={`/kategori/${program.categorySlug}`}
+                className="transition-colors hover:text-foreground"
+              >
+                {program.categoryName}
+              </Link>
+            ) : (
+              <span>{program.categoryName}</span>
+            )}
           </li>
         </ol>
       </nav>
@@ -211,6 +222,29 @@ export default async function ProgramDetailPage({ params }: PageProps) {
             <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium">
               {ACCESS_TYPE_LABEL[program.accessType]}
             </span>
+            {/*
+             * Status `verified` hanya berarti reviewer pernah memeriksa
+             * sumbernya — bukan bahwa penawarannya masih berlaku. Tanpa badge
+             * ini, entri yang promonya sudah habis tetap terbaca "Terverifikasi"
+             * dan pengunjung mendaftar sia-sia.
+             */}
+            {promo === "ended" ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger"
+                title={`Promo berakhir ${formatDateID(program.promoEnd)} — periksa halaman resmi provider sebelum mendaftar.`}
+              >
+                <AlertTriangle className="size-3" aria-hidden="true" />
+                Promo berakhir
+              </span>
+            ) : promo === "ending_soon" ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning"
+                title={`Promo berakhir ${formatDateID(program.promoEnd)}.`}
+              >
+                <CalendarDays className="size-3" aria-hidden="true" />
+                Promo hampir berakhir
+              </span>
+            ) : null}
           </div>
 
           <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight sm:text-[2rem]">
@@ -395,6 +429,24 @@ export default async function ProgramDetailPage({ params }: PageProps) {
                 Masa promo atau kuota gratis untuk entri ini telah lewat. Info
                 dipertahankan untuk referensi, tetapi akses gratis mungkin sudah
                 tidak tersedia.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {/*
+           * Promo lewat tapi status masih `verified`: cron baru menandai
+           * `expired` setelah `end_date` terlewati, jadi tanpa peringatan ini
+           * pengunjung bisa mendaftar ke penawaran yang sudah habis.
+           */}
+          {program.status !== "expired" && promo === "ended" ? (
+            <Alert variant="warning" className="mt-8">
+              <AlertTriangle aria-hidden="true" />
+              <AlertTitle>Promo sudah berakhir</AlertTitle>
+              <AlertDescription>
+                Tanggal berakhir promo tercatat{" "}
+                {formatDateID(program.promoEnd) ?? "sebelumnya"}. Penawaran
+                mungkin sudah tidak berlaku meski entri ini masih terverifikasi —
+                periksa halaman resmi provider sebelum mendaftar.
               </AlertDescription>
             </Alert>
           ) : null}

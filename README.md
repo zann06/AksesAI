@@ -7,7 +7,7 @@
 **Direktori info gratis & murah seputar AI, dari komunitas, dengan sumber yang bisa diperiksa.**
 
 [![Situs](https://img.shields.io/website?url=https%3A%2F%2Faksesai-id.vercel.app&label=situs&style=for-the-badge&up_message=online&down_message=offline)](https://aksesai-id.vercel.app)
-[![CI](https://github.com/zann06/AksesAI/actions/workflows/ci.yml/badge.svg?branch=main&style=for-the-badge)](https://github.com/zann06/AksesAI/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/zann06/AksesAI/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/zann06/AksesAI/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/zann06/AksesAI?style=for-the-badge)](LICENSE)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)

@@ -112,44 +112,177 @@ jobs:
 
       # `supabase start` pernah gagal di runner dengan:
       #   failed to bind host port 0.0.0.0:54322/tcp: address already in use
-      # Padahal runner selalu VM baru. Penyebabnya bukan kode aplikasi: container
-      # `supabase_db_*` dari percobaan start sebelumnya (atau sisa proses CLI
-      # yang retry internal saat pull image) masih memegang port 54322. Satu
-      # bentrok port langsung mematikan seluruh job karena langkah ini tidak
-      # punya retry, sehingga PR yang sama sekali tidak menyentuh aplikasi
-      # (mis. bump `actions/upload-artifact`) tampak gagal.
+      # Padahal runner selalu VM baru. Penyebabnya bukan kode aplikasi.
       #
-      # Solusinya: bersihkan sisa container sebelum mencoba, lalu ulangi maksimal
-      # 3 kali dengan jeda. Kegagalan sesudah 3 percobaan tetap menggagalkan job
-      # — retry di sini hanya menyerap flake infra, bukan menyembunyikan error
-      # nyata (migrasi rusak tetap terlihat di langkah `db reset`).
+      # Dari log run 46380049267 (commit 7bbbda3) terlihat dua hal:
+      #   1. `error from registry: Rate exceeded` saat pull image. CLI Supabase
+      #      lalu retry internal dan meninggalkan container setengah jadi.
+      #   2. Container berikutnya gagal bind port 54322 — berulang TIGA kali
+      #      dengan endpoint berbeda (d76ec…, 8217…, 4cac…). Artinya `docker rm`
+      #      saja TIDAK cukup: endpoint jaringan basi dan proses `docker-proxy`
+      #      sisa tetap memegang port itu.
+      #
+      # Karena itu langkah ini sekarang:
+      #   - mencetak diagnostik (container, listener port, jaringan Docker) agar
+      #     kegagalan berikutnya bisa didiagnosis dari log, bukan ditebak;
+      #   - membersihkan SEBELUM percobaan pertama (versi sebelumnya baru
+      #     membersihkan setelah gagal, jadi percobaan 1 selalu kena);
+      #   - mem-prune jaringan Docker + mematikan proses host yang masih
+      #     memegang port 5432x;
+      #   - mengulang maksimal 4 kali dengan backoff (rate limit registry butuh
+      #     jeda lebih panjang, bukan 5 detik).
+      #
+      # Kegagalan sesudah 4 percobaan tetap menggagalkan job — retry di sini
+      # hanya menyerap flake infra, bukan menyembunyikan error nyata (migrasi
+      # rusak tetap terlihat di langkah `db reset`).
       - name: Start Supabase local
         if: steps.guard.outputs.tersedia == 'true'
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           set -uo pipefail
 
-          bersihkan() {
-            npx --yes supabase@2.120.0 stop --no-backup >/dev/null 2>&1 || true
-            # Buang container sisa yang masih memegang port (bila ada).
-            docker ps -aq --filter "name=supabase_" | xargs -r docker rm -f >/dev/null 2>&1 || true
-            sleep 5
+          SUPABASE_CLI="npx --yes supabase@2.120.0"
+          # Port yang dipublikasikan config.toml (API, DB, shadow, studio,
+          # inbucket, analytics).
+          PORT_SUPABASE="54320 54321 54322 54323 54324 54329"
+
+          # Container yang TIDAK dibutuhkan tes RLS/integrasi/E2E.
+          #
+          # Ini menyerang AKAR masalah, bukan gejalanya: log run 46380049267
+          # menunjukkan `error from registry: Rate exceeded` karena CLI menarik
+          # ~11 image secara paralel dari public.ecr.aws. Pull yang kena rate
+          # limit memicu retry internal CLI dan meninggalkan container setengah
+          # jadi yang memegang port 54322 — persis kegagalan yang kita lihat.
+          #
+          # Yang dibutuhkan tes hanya: postgres (db), gotrue (auth untuk sesi
+          # per-role), postgrest (REST/RLS), dan kong (gateway). Mailpit dipakai
+          # `supabase status`; studio/imgproxy/storage/realtime/logflare/vector/
+          # supavisor/postgres-meta/edge-runtime tidak dipakai satu pun tes.
+          # config.toml memang sudah mematikan storage, realtime, dan analytics.
+          EXCLUDE_CONTAINERS="studio,imgproxy,storage-api,realtime,logflare,vector,supavisor,postgres-meta,edge-runtime"
+
+          diagnostik() {
+            echo "::group::Diagnostik Docker & port"
+            docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' || true
+            echo "--- listener pada port 5432x ---"
+            (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | grep -E ':5432[0-9]' || echo "(tidak ada)"
+            echo "--- jaringan Docker ---"
+            docker network ls || true
+            echo "::endgroup::"
           }
 
-          for percobaan in 1 2 3; do
+          # PID proses yang memegang port TCP tertentu. Memakai beberapa tool
+          # karena tidak satu pun dijamin ada; kegagalan semua bukan error.
+          #
+          # Sengaja TIDAK memakai `grep -oP` (PCRE): tidak dijamin tersedia di
+          # semua image. `grep -o` + `cut` setara dan portabel.
+          #
+          # PID yang dikecualikan:
+          #   - PID 1 (init runner) — membunuhnya mematikan seluruh job;
+          #   - $$ dan $PPID — shell skrip ini sendiri.
+          # Fungsi selalu mengembalikan 0 agar tidak memicu `set -e`; pemanggil
+          # memeriksa keluaran (kosong = tidak ada pemegang port).
+          pid_pemegang_port() {
+            local port="$1"
+            {
+              ss -ltnpH "sport = :$port" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2
+              lsof -ti "tcp:$port" -sTCP:LISTEN 2>/dev/null
+              fuser -n tcp "$port" 2>/dev/null | tr -s ' ' '\n'
+            } | grep -E '^[0-9]+$' \
+              | grep -vxE "1|$$|$PPID" \
+              | sort -u || true
+          }
+
+          # Cetak port yang masih terpakai (untuk log). Mengembalikan 0 bila ada.
+          laporkan_port_terpakai() {
+            local p pid ketemu=1
+            for p in $PORT_SUPABASE; do
+              pid=$(pid_pemegang_port "$p")
+              if [ -n "$pid" ]; then
+                echo "  port $p masih dipegang PID: $(echo "$pid" | tr '\n' ' ')"
+                ketemu=0
+              fi
+            done
+            return $ketemu
+          }
+
+          bersihkan() {
+            $SUPABASE_CLI stop --no-backup >/dev/null 2>&1 || true
+
+            # 1. Container supabase (termasuk yang setengah jadi).
+            docker ps -aq --filter "name=supabase_" | xargs -r docker rm -f >/dev/null 2>&1 || true
+
+            # 2. Container apa pun yang memublikasikan port 5432x.
+            for p in $PORT_SUPABASE; do
+              docker ps -aq --filter "publish=$p" | xargs -r docker rm -f >/dev/null 2>&1 || true
+            done
+
+            # 3. Endpoint jaringan basi — penyebab utama "address already in use"
+            #    yang bertahan walau container sudah dihapus.
+            docker network prune -f >/dev/null 2>&1 || true
+
+            # 4. Proses host (mis. docker-proxy sisa) yang masih memegang port.
+            #    Tanpa sudo ini sering gagal karena docker-proxy milik root —
+            #    karena itu langkah 5 di bawah menjadi penyembuh sesungguhnya.
+            for p in $PORT_SUPABASE; do
+              pid_pemegang_port "$p" | xargs -r -n1 kill -9 2>/dev/null || true
+            done
+
+            # 5. Bila port masih dikuasai (docker-proxy zombie milik root),
+            #    restart daemon Docker. Ini menyembuhkan "address already in use"
+            #    yang bertahan walau container sudah dihapus, dan aman di runner
+            #    sekali pakai.
+            if laporkan_port_terpakai; then
+              echo "::warning::Port masih terpakai — me-restart daemon Docker."
+              sudo systemctl restart docker || sudo service docker restart || true
+              # Tunggu daemon siap kembali.
+              for _ in $(seq 1 20); do
+                if docker info >/dev/null 2>&1; then break; fi
+                sleep 2
+              done
+            fi
+
+            # 6. Tunggu port benar-benar lepas (maks ~20 detik) sebelum menyerah.
+            #    Laporan hanya dicetak sekali agar log tidak banjir.
+            local tunggu=0
+            if laporkan_port_terpakai; then
+              while laporkan_port_terpakai >/dev/null 2>&1; do
+                tunggu=$((tunggu + 1))
+                if [ "$tunggu" -ge 10 ]; then
+                  echo "::warning::Port Supabase masih terpakai setelah 10 kali tunggu."
+                  laporkan_port_terpakai || true
+                  break
+                fi
+                sleep 2
+              done
+            fi
+            sleep 3
+          }
+
+          diagnostik
+          bersihkan   # WAJIB sebelum percobaan pertama.
+
+          berhasil=0
+          for percobaan in 1 2 3 4; do
+            jeda=$(( percobaan * 15 ))
             echo "::group::supabase start — percobaan $percobaan"
-            if npx --yes supabase@2.120.0 start; then
+            if $SUPABASE_CLI start --exclude "$EXCLUDE_CONTAINERS"; then
               echo "::endgroup::"
               echo "Supabase lokal berhasil dinyalakan pada percobaan $percobaan."
-              exit 0
+              berhasil=1
+              break
             fi
             echo "::endgroup::"
-            echo "::warning::Percobaan $percobaan gagal — membersihkan container lalu mengulang."
+            echo "::warning::Percobaan $percobaan gagal — membersihkan lalu menunggu ${jeda} detik."
             bersihkan
+            diagnostik
+            sleep "$jeda"
           done
 
-          echo "::error::supabase start gagal setelah 3 percobaan."
-          exit 1
+          if [ "$berhasil" -ne 1 ]; then
+            echo "::error::supabase start gagal setelah 4 percobaan."
+            exit 1
+          fi
 
       - name: Apply migrations & seed
         if: steps.guard.outputs.tersedia == 'true'
@@ -158,9 +291,28 @@ jobs:
       - name: Export local Supabase env
         if: steps.guard.outputs.tersedia == 'true'
         run: |
+          set -euo pipefail
+
+          ANON_KEY=$(npx --yes supabase@2.120.0 status -o env | grep -E '^ANON_KEY=' | cut -d= -f2- | tr -d '"')
+          SERVICE_KEY=$(npx --yes supabase@2.120.0 status -o env | grep -E '^SERVICE_ROLE_KEY=' | cut -d= -f2- | tr -d '"')
+
+          # Gagal cepat dengan pesan jelas: kunci kosong membuat tes gagal dengan
+          # error menyesatkan (mis. "invalid API key"), padahal masalahnya di sini.
+          if [ -z "$ANON_KEY" ]; then
+            echo "::error::ANON_KEY kosong — 'supabase status -o env' tidak mengeluarkan kunci."
+            npx --yes supabase@2.120.0 status || true
+            exit 1
+          fi
+          if [ -z "$SERVICE_KEY" ]; then
+            echo "::error::SERVICE_ROLE_KEY kosong — 'supabase status -o env' tidak mengeluarkan kunci."
+            npx --yes supabase@2.120.0 status || true
+            exit 1
+          fi
+
           echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
-          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(npx --yes supabase@2.120.0 status -o env | grep -E '^ANON_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
-          echo "SUPABASE_SERVICE_ROLE_KEY=$(npx --yes supabase@2.120.0 status -o env | grep -E '^SERVICE_ROLE_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_KEY" >> "$GITHUB_ENV"
+          echo "Kunci Supabase lokal diekspor (anon ${#ANON_KEY} karakter, service ${#SERVICE_KEY} karakter)."
 
       - name: RLS & integration tests
         if: steps.guard.outputs.tersedia == 'true'

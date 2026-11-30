@@ -1,21 +1,30 @@
 <div align="center">
 
-<img src="src/app/icon.svg" alt="Logo AksesAI" width="112" height="112">
+<img src="docs/assets/logo-denyut.svg" alt="Logo AksesAI" width="104" height="104">
 
 # AksesAI
 
 **Direktori info gratis & murah seputar AI, dari komunitas, dengan sumber yang bisa diperiksa.**
 
-[aksesai-id.vercel.app](https://aksesai-id.vercel.app)
+[![Situs](https://img.shields.io/website?url=https%3A%2F%2Faksesai-id.vercel.app&label=situs&style=for-the-badge&up_message=online&down_message=offline)](https://aksesai-id.vercel.app)
+[![CI](https://github.com/zann06/AksesAI/actions/workflows/ci.yml/badge.svg?branch=main&style=for-the-badge)](https://github.com/zann06/AksesAI/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/zann06/AksesAI?style=for-the-badge)](LICENSE)
 
-[![CI](https://github.com/zann06/AksesAI/actions/workflows/ci.yml/badge.svg)](https://github.com/zann06/AksesAI/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)](https://www.typescriptlang.org)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ecf8e)](https://supabase.com)
-[![RLS](https://img.shields.io/badge/RLS-aktif-brightgreen)](supabase/migrations)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![pnpm](https://img.shields.io/badge/pnpm-10-F69220?style=for-the-badge&logo=pnpm&logoColor=white)](https://pnpm.io)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D20.19-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+
+[![RLS](https://img.shields.io/badge/RLS-aktif-0D6E66?style=for-the-badge&logo=postgresql&logoColor=white)](supabase/migrations)
+[![Security](https://img.shields.io/badge/security-policy-1F6FEB?style=for-the-badge&logo=github&logoColor=white)](SECURITY.md)
+[![Conventional Commits](https://img.shields.io/badge/commits-conventional-FE5196?style=for-the-badge&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/id/v1.0.0/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-0D6E66?style=for-the-badge)](CONTRIBUTING.md)
 
 API/token gratis, free tier, harga per token, model open-weight, tool gratis, dan hosting gratis — setiap entri wajib punya minimal satu sumber resmi dan diverifikasi manual oleh manusia sebelum terbit.
+
+<br>
 
 [**Buka situs**](https://aksesai-id.vercel.app) ·
 [**Mulai cepat**](#mulai-cepat) ·
@@ -26,9 +35,36 @@ API/token gratis, free tier, harga per token, model open-weight, tool gratis, da
 
 </div>
 
+<div align="center">
+  <img src="docs/assets/pemisah.svg" alt="" width="100%" height="8">
+</div>
+
 > **AksesAI bukan afiliasi provider AI mana pun**, tidak menjual token, dan tidak menjamin kuota gratis atau harga masih tersedia. Status _Terverifikasi_ berarti info telah diperiksa reviewer terhadap dokumentasi resmi provider **pada saat peninjauan** — kuota, harga, dan promo dapat berubah sewaktu-waktu.
 
 > **Repo kanonis: [`zann06/AksesAI`](https://github.com/zann06/AksesAI).** Ada salinan (fork) di [`Mikost-Code/AksesAI`](https://github.com/Mikost-Code/AksesAI) yang dikelola organisasi MIKOS. Salinan itu **bukan** tempat berkontribusi — semua issue, pull request, dan rilis mengarah ke repo kanonis.
+
+---
+
+<details>
+<summary><b>Daftar isi</b></summary>
+
+- [Mulai Cepat](#mulai-cepat)
+- [Fitur](#fitur)
+- [Keamanan](#keamanan)
+- [Tech Stack](#tech-stack)
+- [Konfigurasi Environment](#konfigurasi-environment)
+- [Database & Migrasi](#database--migrasi)
+- [Setup GitHub OAuth](#setup-github-oauth)
+- [Membuat Admin Pertama](#membuat-admin-pertama)
+- [Testing](#testing)
+- [Build & Deploy](#build--deploy)
+- [Struktur Repo](#struktur-repo)
+- [Kontribusi](#kontribusi)
+- [Kebijakan Entri Katalog](#kebijakan-entri-katalog)
+- [Privasi & Data yang Tidak Dikumpulkan](#privasi--data-yang-tidak-dikumpulkan)
+- [Lisensi](#lisensi)
+
+</details>
 
 ---
 
@@ -401,7 +437,8 @@ Hasilnya ditulis ke `supabase/backups/*.sql` dan **diabaikan git** — file itu 
 ```text
 AksesAI/
 ├── .github/workflows/ci.yml   # lint, typecheck, unit, build, RLS, integrasi, E2E
-├── docs/                      # catatan audit katalog
+├── docs/                      # catatan audit katalog + aset README (SVG)
+│   └── assets/                # logo & garis pemisah animasi (self-hosted)
 ├── e2e/                       # uji end-to-end Playwright
 ├── scripts/                   # smoke test HTTP, secret scan, bundle check, seed katalog
 ├── supabase/                  # config.toml, migrations/, seed.sql (dipublikasikan)

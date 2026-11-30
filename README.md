@@ -39,6 +39,33 @@ API/token gratis, free tier, harga per token, model open-weight, tool gratis, da
   <img src="docs/assets/pemisah.svg" alt="" width="100%" height="8">
 </div>
 
+## Apa itu AksesAI
+
+AksesAI adalah **direktori** info AI gratis dan murah untuk pengguna Indonesia. Isinya menjawab satu pertanyaan yang biasanya butuh berjam-jam riset: *"provider AI mana yang masih punya kuota gratis, berapa batasnya, dan apakah benar-benar bisa dipakai?"*
+
+Setiap entri mencantumkan kuota, syarat akses (perlu kartu kredit atau tidak), harga per token bila ada, dan **tautan ke sumber resmi provider** yang bisa Anda buka sendiri. Tidak ada entri yang terbit tanpa diperiksa manusia terhadap dokumentasi resmi.
+
+**Untuk siapa:**
+
+- **Pengguna** yang ingin mencoba AI tanpa mengeluarkan uang, tapi malas menelusuri puluhan halaman harga.
+- **Kontributor** yang menemukan info berubah dan ingin memperbaikinya lewat form (bukan PR).
+- **Developer** yang ingin menelusuri arsitektur aplikasinya, atau menjalankannya sendiri.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/tangkapan/beranda.png" alt="Beranda AksesAI: pencarian dan statistik katalog"><br><sub><b>Beranda</b> — pencarian cepat dan statistik katalog yang dihitung dari data nyata.</sub></td>
+<td width="50%"><img src="docs/assets/tangkapan/direktori.png" alt="Halaman direktori dengan filter kategori, jenis akses, dan status"><br><sub><b>Direktori</b> — filter kategori, jenis akses, ketersediaan, dan status.</sub></td>
+</tr>
+</table>
+
+<div align="center">
+  <img src="docs/assets/tangkapan/detail.png" alt="Halaman detail entri katalog dengan kuota, syarat, dan status verifikasi" width="100%">
+  <br><sub><b>Detail entri</b> — kuota, syarat akses, masa promo, dan sumber resmi. Bila provider tidak mengumumkan harga, kolomnya dikosongkan — bukan diisi tebakan.</sub>
+</div>
+
+---
+
+> [!IMPORTANT]
 > **AksesAI bukan afiliasi provider AI mana pun**, tidak menjual token, dan tidak menjamin kuota gratis atau harga masih tersedia. Status _Terverifikasi_ berarti info telah diperiksa reviewer terhadap dokumentasi resmi provider **pada saat peninjauan** — kuota, harga, dan promo dapat berubah sewaktu-waktu.
 
 > **Repo kanonis: [`zann06/AksesAI`](https://github.com/zann06/AksesAI).** Ada salinan (fork) di [`Mikost-Code/AksesAI`](https://github.com/Mikost-Code/AksesAI) yang dikelola organisasi MIKOS. Salinan itu **bukan** tempat berkontribusi — semua issue, pull request, dan rilis mengarah ke repo kanonis.
@@ -48,6 +75,7 @@ API/token gratis, free tier, harga per token, model open-weight, tool gratis, da
 <details>
 <summary><b>Daftar isi</b></summary>
 
+- [Apa itu AksesAI](#apa-itu-aksesai)
 - [Mulai Cepat](#mulai-cepat)
 - [Fitur](#fitur)
 - [Keamanan](#keamanan)
@@ -437,8 +465,10 @@ Hasilnya ditulis ke `supabase/backups/*.sql` dan **diabaikan git** — file itu 
 ```text
 AksesAI/
 ├── .github/workflows/ci.yml   # lint, typecheck, unit, build, RLS, integrasi, E2E
-├── docs/                      # catatan audit katalog + aset README (SVG)
-│   └── assets/                # logo & garis pemisah animasi (self-hosted)
+├── docs/                      # catatan audit katalog + dokumen teknis
+│   ├── assets/                # logo, garis pemisah, screenshot README
+│   ├── SECURITY.md            # rujukan teknis keputusan keamanan (§1–§9)
+│   └── DATABASE_SCHEMA.md     # peta tabel & alasan desain skema
 ├── e2e/                       # uji end-to-end Playwright
 ├── scripts/                   # smoke test HTTP, secret scan, bundle check, seed katalog
 ├── supabase/                  # config.toml, migrations/, seed.sql (dipublikasikan)
@@ -515,13 +545,17 @@ Pelanggaran aturan di atas akan ditolak reviewer. Ragu? Tanya lewat issue.
 
 AksesAI **secara sengaja tidak mengumpulkan**:
 
-| Tidak dikumpulkan | Tidak dikumpulkan |
+| Tidak dikumpulkan | Contoh |
 |---|---|
-| NIK (Nomor Induk Kependudukan) | Nomor rekening / kartu |
-| Nomor Kartu Keluarga (KK) | Identitas penerima bantuan atau daftar penerima |
-| Foto KTP atau dokumen identitas apa pun | — |
+| Nomor induk kependudukan (NIK) | Nomor identitas 16 digit |
+| Nomor Kartu Keluarga (KK) | Nomor identitas 16 digit |
+| Dokumen identitas | Foto KTP, paspor, atau SIM |
+| Data keuangan | Nomor rekening atau kartu |
 
 Formulir kontribusi dan laporan punya **pemindaian otomatis** yang menolak kiriman mengandung pola NIK/KK/nomor rekening. IP pelapor **tidak disimpan mentah** — hanya hash bergaram untuk rate limiting.
+
+> [!NOTE]
+> Pemindai ini bekerja berdasarkan **pola angka**, jadi yang tertangkap adalah NIK/KK/nomor rekening. Pemindai **tidak** mendeteksi API key berbentuk teks (`sk-…`, `ghp_…`), token `Bearer`, atau kata sandi — untuk itu tetap andalkan kehati-hatian Anda dan pemeriksaan reviewer. Rincian teknis: [`docs/SECURITY.md`](docs/SECURITY.md) §1.
 
 **Yang disimpan:** informasi program dari sumber publik, judul & URL sumber, dan identitas **kontributor** (username GitHub publik) untuk transparansi.
 

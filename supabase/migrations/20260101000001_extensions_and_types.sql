@@ -1,6 +1,6 @@
 -- =============================================================================
 -- 0001 — Ekstensi, tipe enum, dan fungsi utilitas dasar
--- BantuWarga: fondasi skema sesuai docs/DATABASE_SCHEMA.md
+-- AksesAI: fondasi skema sesuai docs/DATABASE_SCHEMA.md
 -- =============================================================================
 
 create extension if not exists pg_trgm;

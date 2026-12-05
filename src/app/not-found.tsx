@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NotFoundIllustration } from "@/components/not-found-illustration";
 import { buttonVariants } from "@/components/ui/button";
 
 /**
@@ -21,20 +22,30 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
-      <p className="text-sm font-semibold text-primary">404</p>
-      <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Halaman tidak ditemukan</h1>
-      <p className="mt-2 max-w-md text-muted-foreground">
-        Halaman yang Anda cari mungkin sudah dipindahkan, diarsipkan, atau tidak
-        pernah ada. Coba kembali ke direktori untuk menemukan informasi lain.
-      </p>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/info" className={buttonVariants()}>
-          Buka direktori
-        </Link>
-        <Link href="/" className={buttonVariants({ variant: "secondary" })}>
-          Kembali ke beranda
-        </Link>
+    <div className="relative flex min-h-[60vh] flex-col items-center justify-center overflow-hidden px-4 py-16 text-center">
+      {/* Latar dekoratif: grid halus yang memudar, tidak mengganggu teks. */}
+      <div
+        aria-hidden="true"
+        className="bg-grid-soft pointer-events-none absolute inset-0 opacity-60"
+      />
+
+      <div className="relative flex flex-col items-center">
+        <NotFoundIllustration />
+
+        <p className="mt-2 text-sm font-semibold tracking-wide text-primary">404</p>
+        <h1 className="mt-1.5 text-2xl font-bold sm:text-3xl">Halaman tidak ditemukan</h1>
+        <p className="mt-2 max-w-md text-balance text-muted-foreground">
+          Halaman yang Anda cari mungkin sudah dipindahkan, diarsipkan, atau tidak
+          pernah ada. Coba kembali ke direktori untuk menemukan informasi lain.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link href="/info" className={buttonVariants()}>
+            Buka direktori
+          </Link>
+          <Link href="/" className={buttonVariants({ variant: "secondary" })}>
+            Kembali ke beranda
+          </Link>
+        </div>
       </div>
     </div>
   );

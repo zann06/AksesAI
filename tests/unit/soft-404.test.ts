@@ -104,3 +104,50 @@ describe("soft-404 - halaman valid tetap punya canonical", () => {
     expect(isi).toMatch(/alternates:\s*\{\s*canonical/);
   });
 });
+
+describe("ilustrasi 404 - aman untuk CSP & aksesibilitas", () => {
+  it("ilustrasi adalah SVG inline, bukan berkas gambar eksternal", () => {
+    const isi = baca("src/components/not-found-illustration.tsx");
+    // SVG inline: tidak ada request jaringan, jadi aman meski `img-src` di CSP
+    // hanya mengizinkan 'self'. Berkas <img src> eksternal akan diblokir.
+    expect(isi).toContain("<svg");
+    expect(isi).not.toMatch(/<img\s/);
+    expect(isi).not.toMatch(/https?:\/\//);
+  });
+
+  it("ilustrasi disembunyikan dari pembaca layar", () => {
+    const isi = baca("src/components/not-found-illustration.tsx");
+    // Dekoratif: informasi "404" sudah disampaikan lewat teks, jadi ilustrasi
+    // tidak boleh menambah kebisingan bagi pembaca layar.
+    expect(isi).toContain('aria-hidden="true"');
+    expect(isi).toContain('role="presentation"');
+  });
+
+  it("animasi memakai CSS, bukan JavaScript (CSP script-src 'self')", () => {
+    const komponen = baca("src/components/not-found-illustration.tsx");
+    const css = baca("src/app/globals.css");
+    // Tidak boleh ada <script> atau import library animasi berbasis JS.
+    expect(komponen).not.toContain("<script");
+    expect(komponen).not.toContain("lottie");
+    // Keyframes-nya wajib ada di globals.css.
+    for (const nama of ["art-float", "art-ping", "art-dash", "art-twinkle"]) {
+      expect(css).toContain(`@keyframes ${nama}`);
+      expect(css).toContain(`.${nama}`);
+    }
+  });
+
+  it("animasi tunduk pada prefers-reduced-motion", () => {
+    const css = baca("src/app/globals.css");
+    // Blok reduced-motion harus tetap ada dan mematikan durasi animasi.
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/animation-duration:\s*0\.01ms\s*!important/);
+  });
+
+  it("ilustrasi memakai variabel tema, bukan warna hardcode", () => {
+    const isi = baca("src/components/not-found-illustration.tsx");
+    // Warna harus ikut palet (forest/sand/teal) agar konsisten dengan tema.
+    expect(isi).toContain("var(--color-");
+    // Hex hardcode akan lolos dari tema dan menyimpang saat palet diubah.
+    expect(isi).not.toMatch(/#[0-9a-fA-F]{6}/);
+  });
+});

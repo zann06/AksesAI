@@ -46,39 +46,62 @@ test.describe("Halaman publik", () => {
   });
 
   /**
-   * Status HTTP TIDAK dapat diandalkan untuk `notFound()` di sini, dan itu
-   * disengaja.
+   * Status HTTP 404 kini DIPERIKSA, bukan diabaikan.
    *
-   * Penyebabnya `loading.tsx` (skeleton). Next.js 16 mulai mengalirkan respons
-   * begitu boundary Suspense terdekat siap, jadi status 200 sudah terkirim
-   * sebelum `notFound()` dievaluasi di dalam halaman. Memindahkan `notFound()`
-   * ke `generateMetadata` pun tidak menolong. Satu-satunya cara mendapatkan 404
-   * sungguhan adalah menghapus skeleton — dan skeleton itulah yang membuat
-   * navigasi tidak terasa kosong. Tradeoff-nya diambil ke arah UX.
+   * Sebelumnya rute publik memakai `loading.tsx` di level rute. Berkas itu
+   * membungkus seluruh halaman dalam boundary Suspense, sehingga Next.js 16
+   * mulai mengalirkan respons (status 200 terkirim) sebelum `notFound()`
+   * dievaluasi. Akibatnya URL sampah membalas 200 - dan karena root layout
+   * mewariskan `robots: { index: true, follow: true }`, respons itu bisa
+   * memuat tiga tag robots sekaligus dengan urutan yang berubah-ubah antar
+   * request. Crawler yang berhenti di tag pertama membaca "index, follow"
+   * untuk halaman yang isinya tidak ada.
    *
-   * Yang penting bagi mesin pencari tetap terpenuhi: UI 404 tampil, halaman
-   * ditandai `noindex`, dan tidak ada canonical yang menunjuk ke slug palsu.
-   * Google membuang halaman `noindex` terlepas dari status HTTP-nya.
+   * Perbaikannya: skeleton dipindah dari `loading.tsx` ke komponen biasa
+   * (`ProgramDetailSkeleton`) dan `notFound()` dipanggil sebelum streaming
+   * dimulai. `generateMetadata` juga menimpa `robots` secara eksplisit agar
+   * tidak mewarisi `index, follow` dari root layout.
    */
-  test("slug info tak dikenal → UI 404 & noindex", async ({ page }) => {
-    await page.goto("/info/tidak-ada-info-ini-xyz");
+  test("slug info tak dikenal → HTTP 404, UI 404, noindex", async ({ page }) => {
+    const res = await page.goto("/info/tidak-ada-info-ini-xyz");
+    expect(res?.status()).toBe(404);
     await expect(
       page.getByRole("heading", { name: /halaman tidak ditemukan/i }),
     ).toBeVisible();
-    // generateMetadata menandai noindex untuk slug yang tidak ada.
-    // Next dapat merender lebih dari satu tag robots (mis. dari layout), jadi
-    // periksa yang pertama alih-alih menuntut tepat satu elemen.
-    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
-      "content",
-      /noindex/i,
-    );
+    // SEMUA tag robots harus noindex - tidak boleh ada "index, follow" yang
+    // bocor dari root layout, karena urutan tag tidak dijamin.
+    const robots = await page
+      .locator('meta[name="robots"]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute("content") ?? ""));
+    expect(robots.length).toBeGreaterThan(0);
+    for (const nilai of robots) expect(nilai).toMatch(/noindex/i);
+    // Tidak boleh ada canonical yang menunjuk slug palsu.
+    expect(await page.locator('link[rel="canonical"]').count()).toBe(0);
   });
 
-  test("kategori tak dikenal → UI 404", async ({ page }) => {
-    await page.goto("/kategori/tidak-ada-kategori-xyz");
+  test("kategori tak dikenal → HTTP 404 & UI 404", async ({ page }) => {
+    const res = await page.goto("/kategori/tidak-ada-kategori-xyz");
+    expect(res?.status()).toBe(404);
     await expect(
       page.getByRole("heading", { name: /halaman tidak ditemukan/i }),
     ).toBeVisible();
+  });
+
+  test("kontributor tak dikenal → HTTP 404 & UI 404", async ({ page }) => {
+    const res = await page.goto("/kontributor/tidak-ada-kontributor-xyz");
+    expect(res?.status()).toBe(404);
+    await expect(
+      page.getByRole("heading", { name: /halaman tidak ditemukan/i }),
+    ).toBeVisible();
+  });
+
+  test("halaman valid tetap 200 dengan canonical sendiri", async ({ page }) => {
+    const res = await page.goto("/info");
+    expect(res?.status()).toBe(200);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/info$/,
+    );
   });
 
   test("header keamanan terkirim pada respons HTML", async ({ page }) => {

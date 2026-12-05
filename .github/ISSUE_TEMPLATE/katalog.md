@@ -13,7 +13,7 @@ assignees: ""
 > tidak tercatat di akun Anda dan tidak melewati proses moderasi.
 >
 > **Ajukan lewat form di situs:**
-> https://aksesai-id.vercel.app/dashboard/kontribusi/baru
+> https://www.akses-ai.my.id/dashboard/kontribusi/baru
 >
 > Form tersebut memandu field yang sama dengan template di bawah, memeriksa
 > duplikat, dan meneruskan pengajuan Anda ke antrean reviewer. Anda dapat
@@ -35,7 +35,7 @@ assignees: ""
 
 ## Tautan entri di situs (bila sudah ada)
 
-<!-- mis. https://aksesai-id.vercel.app/info/nama-slug -->
+<!-- mis. https://www.akses-ai.my.id/info/nama-slug -->
 
 ## Apa yang perlu diubah
 

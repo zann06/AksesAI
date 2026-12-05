@@ -8,7 +8,7 @@
  */
 import { chromium } from "@playwright/test";
 
-const BASE = (process.argv[2] ?? "https://aksesai-id.vercel.app").replace(/\/$/, "");
+const BASE = (process.argv[2] ?? "https://www.akses-ai.my.id").replace(/\/$/, "");
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

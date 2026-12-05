@@ -6,7 +6,7 @@
 
 **Direktori info gratis & murah seputar AI, dari komunitas, dengan sumber yang bisa diperiksa.**
 
-[![Situs](https://img.shields.io/website?url=https%3A%2F%2Faksesai-id.vercel.app&label=situs&style=for-the-badge&up_message=online&down_message=offline)](https://aksesai-id.vercel.app)
+[![Situs](https://img.shields.io/website?url=https%3A%2F%2Fwww.akses-ai.my.id&label=situs&style=for-the-badge&up_message=online&down_message=offline)](https://www.akses-ai.my.id)
 [![CI](https://img.shields.io/github/actions/workflow/status/zann06/AksesAI/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/zann06/AksesAI/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/zann06/AksesAI?style=for-the-badge)](LICENSE)
 
@@ -26,7 +26,7 @@ API/token gratis, free tier, harga per token, model open-weight, tool gratis, da
 
 <br>
 
-[**Buka situs**](https://aksesai-id.vercel.app) ·
+[**Buka situs**](https://www.akses-ai.my.id) ·
 [**Mulai cepat**](#mulai-cepat) ·
 [**Fitur**](#fitur) ·
 [**Kontribusi**](CONTRIBUTING.md) ·
@@ -505,7 +505,7 @@ Proyek ini memisahkan **kontribusi kode** dan **kontribusi data katalog**, karen
 | Yang ingin diubah | Jalurnya |
 |---|---|
 | Kode aplikasi, dokumentasi, CI, migrasi DB | **Pull request** ke repo ini |
-| Entri katalog (tambah entri, koreksi data, tambah sumber resmi) | **Form di situs**: https://aksesai-id.vercel.app/dashboard/kontribusi/baru |
+| Entri katalog (tambah entri, koreksi data, tambah sumber resmi) | **Form di situs**: https://www.akses-ai.my.id/dashboard/kontribusi/baru |
 
 **Entri katalog tidak diterima lewat pull request maupun issue GitHub.** Pengajuan lewat sana tidak akan diproses dan akan ditutup dengan penjelasan.
 

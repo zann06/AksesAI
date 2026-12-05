@@ -1,6 +1,23 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
+
+/**
+ * Metadata untuk halaman 404.
+ *
+ * Wajib ada di sini, bukan hanya di root layout. Root layout mendeklarasikan
+ * `robots: { index: true, follow: true }`, dan nilai itu DIWARISI oleh setiap
+ * halaman yang tidak menimpanya. Tanpa penimpaan ini, satu respons 404 bisa
+ * memuat tiga tag `<meta name="robots">` sekaligus ("index, follow" dari
+ * layout + dua "noindex" dari boundary not-found) dengan urutan yang
+ * berubah-ubah antar request - crawler yang berhenti di tag pertama akan
+ * membaca "index, follow" untuk URL yang isinya tidak ada.
+ */
+export const metadata: Metadata = {
+  title: "Halaman tidak ditemukan",
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (

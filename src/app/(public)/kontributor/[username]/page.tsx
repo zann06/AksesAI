@@ -17,10 +17,12 @@ type PageProps = { params: Promise<{ username: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params;
-  if (!USERNAME_PATTERN.test(username)) return { title: "Kontributor tidak ditemukan" };
+  if (!USERNAME_PATTERN.test(username)) {
+    return { title: "Kontributor tidak ditemukan", robots: { index: false, follow: false } };
+  }
   const profile = await getContributor(username);
   if (!profile) {
-    return { title: "Kontributor tidak ditemukan", robots: { index: false } };
+    return { title: "Kontributor tidak ditemukan", robots: { index: false, follow: false } };
   }
   return {
     title: `Kontributor ${profile.username}`,

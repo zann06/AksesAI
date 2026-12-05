@@ -92,10 +92,23 @@ async function fetchFeedbackCounts(programId: string): Promise<{
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  if (!SLUG_PATTERN.test(slug)) notFound();
+
+  // `noindex` eksplisit untuk slug yang tidak ada.
+  //
+  // `notFound()` di sini TIDAK cukup: root layout mewariskan
+  // `robots: { index: true, follow: true }`, dan `loading.tsx` membuat respons
+  // sudah mulai dialirkan sebelum notFound() dievaluasi - sehingga status HTTP
+  // tetap 200 dan tag `index, follow` dari layout ikut terkirim. Dengan
+  // menimpa metadata di sini, crawler selalu melihat `noindex` lebih dulu,
+  // terlepas dari urutan tag yang dihasilkan Next.
+  if (!SLUG_PATTERN.test(slug)) {
+    return { title: "Info tidak ditemukan", robots: { index: false, follow: false } };
+  }
 
   const program = await getProgramDetail(slug);
-  if (!program) notFound();
+  if (!program) {
+    return { title: "Info tidak ditemukan", robots: { index: false, follow: false } };
+  }
 
   const site = clientEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
   const description = program.description.replace(/\s+/g, " ").slice(0, 160);

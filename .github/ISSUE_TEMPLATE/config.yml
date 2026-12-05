@@ -4,7 +4,7 @@ blank_issues_enabled: false
 
 contact_links:
   - name: Ajukan / koreksi entri katalog (form resmi)
-    url: https://aksesai-id.vercel.app/dashboard/kontribusi/baru
+    url: https://www.akses-ai.my.id/dashboard/kontribusi/baru
     about: Semua usulan entri katalog WAJIB lewat form ini. Issue GitHub tidak diproses.
   - name: Laporkan kerentanan keamanan (privat)
     url: https://github.com/zann06/AksesAI/security/advisories/new
